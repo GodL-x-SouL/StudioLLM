@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>StudioLLM</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <div id="lock" class="lock hidden" role="dialog" aria-modal="true" aria-labelledby="lock-title">
+    <form class="lock-card" id="lock-form">
+      <div class="lock-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32"><path d="M6 8l10 18L26 8h-6l-4 8-4-8z"/></svg>
+      </div>
+      <h2 id="lock-title">This studio is locked</h2>
+      <p>Enter the access key printed in the notebook or on the machine running StudioLLM.</p>
+      <label class="field">
+        <span>Access key</span>
+        <input id="lock-key" type="password" autocomplete="off" placeholder="sk-studio-..." autofocus>
+      </label>
+      <p class="lock-error" id="lock-error"></p>
+      <button class="btn primary wide" type="submit">Unlock</button>
+    </form>
+  </div>
+
+  <div class="shell" id="shell">
+    <aside class="nav" id="nav">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><path d="M5 7l11 19L27 7h-6.4L16 15.7 11.4 7z"/></svg>
+        </div>
+        <div class="brand-text">
+          <strong>StudioLLM</strong>
+          <span>vLLM control room</span>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Sections">
+        <button class="nav-item active" data-view="chat">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><span>Chat</span>
+        </button>
+        <button class="nav-item" data-view="models">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Models</span>
+        </button>
+        <button class="nav-item" data-view="engine">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14v5H5zM5 14h14v5H5zM9 8h6M9 17h6"/></svg><span>Engine</span>
+        </button>
+        <button class="nav-item" data-view="api">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-4 5 4 5M16 7l4 5-4 5M13 5l-2 14"/></svg><span>API &amp; tunnel</span>
+        </button>
+        <button class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg><span>Settings</span>
+        </button>
+        <button class="nav-item" data-view="logs">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h5"/></svg><span>Logs</span>
+        </button>
+      </nav>
+
+      <div class="nav-foot">
+        <div class="gpu-mini" id="gpu-mini">
+          <span class="dot"></span>
+          <div><strong>Detecting GPU</strong><small>nvidia-smi</small></div>
+        </div>
+      </div>
+    </aside>
+    <div class="nav-scrim" id="nav-scrim"></div>
+
+    <div class="workspace">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+        <div class="top-title">
+          <h1 id="view-title">Chat</h1>
+          <p id="view-sub">Talk to the model served by vLLM.</p>
+        </div>
+        <div class="top-status">
+          <span class="status-pill" id="engine-pill"><i></i><b>No engine</b></span>
+          <span class="status-pill" id="tunnel-pill"><i></i><b>Tunnel off</b></span>
+          <span class="status-pill demo hidden" id="demo-pill"><i></i><b>Demo</b></span>
+        </div>
+      </header>
+
+      <main id="main">
+        <section class="view active" id="view-chat">
+          <div class="chat-layout">
+            <aside class="convos" id="convos">
+              <div class="convos-head">
+                <span>Conversations</span>
+                <button class="icon-btn small" id="new-chat" title="New chat" aria-label="New chat">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+              </div>
+              <div class="convos-list" id="convos-list"></div>
+              <p class="convos-note">Saved in this browser only.</p>
+            </aside>
+            <div class="chat-main">
+              <div class="chat-head">
+                <div class="chat-model-wrap">
+                  <label for="chat-model">Model</label>
+                  <select id="chat-model"></select>
+                  <span class="chat-model-note" id="chat-model-note">No engine ready</span>
+                </div>
+                <div class="chat-head-actions">
+                  <button class="btn ghost small" id="chat-params">Parameters</button>
+                  <button class="btn ghost small" id="chat-export">Export</button>
+                </div>
+              </div>
+
+              <div class="messages" id="messages" aria-live="polite"></div>
+
+              <form class="composer" id="composer">
+                <textarea id="prompt" rows="1" placeholder="Message the model..." autocomplete="off"></textarea>
+                <div class="composer-row">
+                  <div class="composer-meta">
+                    <span id="composer-model">No model</span>
+                    <span class="sep">/</span>
+                    <span id="composer-params">temp 0.7 · 2048 tokens</span>
+                  </div>
+                  <div class="composer-buttons">
+                    <button class="btn ghost small hidden" type="button" id="stop-btn">Stop</button>
+                    <button class="btn primary send-btn" type="submit" id="send-btn">
+                      <span>Send</span>
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-7-6 16-3-7z"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
+        </section>
+
+        <section class="view" id="view-models"></section>
+        <section class="view" id="view-engine"></section>
+        <section class="view" id="view-api"></section>
+        <section class="view" id="view-settings"></section>
+        <section class="view" id="view-logs"></section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-wrap" id="toast-wrap" aria-live="polite"></div>
+  <div id="modal-root"></div>
+
+  <script src="/static/js/util.js"></script>
+  <script src="/static/js/chat.js"></script>
+  <script src="/static/js/views-engine.js"></script>
+  <script src="/static/js/views-api.js"></script>
+  <script src="/static/js/main.js"></script>
+</body>
+</html>
